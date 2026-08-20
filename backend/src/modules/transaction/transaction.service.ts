@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import { CreateTransactionDTO } from './transaction.validation';
+import { CreateTransactionDTO, UpdateTransactionDTO, TransactionQueryDTO } from './transaction.validation';
 
 const prisma = new PrismaClient();
 
@@ -16,11 +16,70 @@ export const createNewTransaction = async (userId: string, data: CreateTransacti
   });
 };
 
+export const getAllTransactionsFromDb = async (userId: string, query: TransactionQueryDTO) => {
+  const page = Number(query.page) || 1;
+  const limit = Number(query.limit) || 10;
+  const skip = (page - 1) * limit;
 
-// Fungsi tambahan untuk mengambil data nanti
-export const getAllTransactionsFromDb = async (userId: string) => {
-  return await prisma.transaction.findMany({
-    where: { userId },
-    orderBy: { createdAt: 'desc' },
+  const whereClause: any = { userId };
+
+  if (query.search) {
+    whereClause.title = { contains: query.search };
+  }
+  if (query.type) {
+    whereClause.type = query.type;
+  }
+  if (query.category) {
+    whereClause.category = query.category;
+  }
+  if (query.startDate || query.endDate) {
+    whereClause.date = {};
+    if (query.startDate) whereClause.date.gte = query.startDate;
+    if (query.endDate) whereClause.date.lte = query.endDate;
+  }
+
+  const [transactions, total] = await Promise.all([
+    prisma.transaction.findMany({
+      where: whereClause,
+      orderBy: { createdAt: 'desc' },
+      skip,
+      take: limit,
+    }),
+    prisma.transaction.count({ where: whereClause }),
+  ]);
+
+  return {
+    transactions,
+    pagination: {
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit),
+    },
+  };
+};
+
+
+export const getTransactionByIdFromDb = async (userId: string, id: string) => {
+  return await prisma.transaction.findFirst({
+    where: { id, userId },
   });
 };
+
+export const updateTransactionInDb = async (userId: string, id: string, data: UpdateTransactionDTO) => {
+  const existing = await getTransactionByIdFromDb(userId, id);
+  if (!existing) return null;
+  return await prisma.transaction.update({
+    where: { id },
+    data,
+  });
+};
+
+export const deleteTransactionFromDb = async (userId: string, id: string) => {
+  const existing = await getTransactionByIdFromDb(userId, id);
+  if (!existing) return null;
+  return await prisma.transaction.delete({
+    where: { id },
+  });
+};
+

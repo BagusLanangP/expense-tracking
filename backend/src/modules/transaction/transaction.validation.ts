@@ -22,3 +22,21 @@ export const validateTransactionInput = (data: any) => {
   }
   return null; // Jika lolos semua, return null (tidak ada error)
 };
+
+export interface UpdateTransactionDTO {
+  title?: string;
+  amount?: number;
+  type?: 'INCOME' | 'EXPENSE';
+  category?: string;
+  date?: string;
+}
+
+export interface TransactionQueryDTO {
+  page?: number;
+  limit?: number;
+  search?: string;
+  type?: 'INCOME' | 'EXPENSE';
+  category?: string;
+  startDate?: string;
+  endDate?: string;
+}
