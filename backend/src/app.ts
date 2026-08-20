@@ -1,6 +1,7 @@
 import express, { Application } from 'express';
 import cors from 'cors';
 import transactionRoutes from './modules/transaction/transaction.routes';
+import authRoutes from './modules/auth/auth.routes';
 
 const app: Application =express();
 
@@ -9,7 +10,9 @@ app.use(cors());
 app.use(express.json());
 
 // --- 2. DAFTAR ROUTES / ENDPOINT ---
-app.use('/api/transactions', transactionRoutes);  
+app.use('/api/transactions', transactionRoutes);
+
+app.use('/api/auth', authRoutes);
 
 
 

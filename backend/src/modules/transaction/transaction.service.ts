@@ -3,24 +3,24 @@ import { CreateTransactionDTO } from './transaction.validation';
 
 const prisma = new PrismaClient();
 
-export const createNewTransaction = async (data: CreateTransactionDTO) => {
-  // Menggunakan Prisma untuk menyimpan data ke database SQLite
-  const newTransaction = await prisma.transaction.create({
+export const createNewTransaction = async (userId: string, data: CreateTransactionDTO) => {
+  return await prisma.transaction.create({
     data: {
       title: data.title,
       amount: data.amount,
       type: data.type,
       category: data.category,
-      date: data.date || new Date().toISOString().split('T')[0], // Default tanggal hari ini
+      date: data.date || new Date().toISOString().split('T')[0],
+      userId: userId,
     },
   });
-
-  return newTransaction;
 };
 
+
 // Fungsi tambahan untuk mengambil data nanti
-export const getAllTransactionsFromDb = async () => {
+export const getAllTransactionsFromDb = async (userId: string) => {
   return await prisma.transaction.findMany({
-    orderBy: { createdAt: 'desc' }, // Urutkan dari yang paling baru dibuat
+    where: { userId },
+    orderBy: { createdAt: 'desc' },
   });
 };
