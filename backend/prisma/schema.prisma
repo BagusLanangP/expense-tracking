@@ -15,6 +15,7 @@ model User {
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
   transactions Transaction[]
+  budgets      Budget[]
   @@map("users")
 }
 
@@ -31,4 +32,19 @@ model Transaction {
   updatedAt DateTime @updatedAt
   @@index([userId])
   @@map("transactions")
+}
+
+model Budget {
+  id          String   @id @default(uuid())
+  category    String
+  limitAmount Float
+  month       Int
+  year        Int
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  @@unique([userId, category, month, year])
+  @@index([userId])
+  @@map("budgets")
 }
