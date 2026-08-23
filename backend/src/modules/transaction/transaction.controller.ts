@@ -113,3 +113,15 @@ export const deleteTransaction = async (req: Request, res: Response) => {
     return res.status(500).json({ success: false, message: error.message });
   }
 };
+
+export const getTransactionSummary = async (req: Request, res: Response) => {
+  try {
+    const userId = (req as AuthenticatedRequest).user?.userId;
+    if (!userId) return res.status(401).json({ success: false, message: 'Akses ditolak.' });
+
+    const summary = await transactionService.getTransactionSummaryFromDb(userId, req.query);
+    return res.status(200).json({ success: true, data: summary });
+  } catch (error: any) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};

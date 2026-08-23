@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import { CreateTransactionDTO, UpdateTransactionDTO, TransactionQueryDTO } from './transaction.validation';
+import { CreateTransactionDTO, UpdateTransactionDTO, TransactionQueryDTO, SummaryQueryDTO } from './transaction.validation';
 
 const prisma = new PrismaClient();
 
@@ -82,4 +82,62 @@ export const deleteTransactionFromDb = async (userId: string, id: string) => {
     where: { id },
   });
 };
+
+
+export const getTransactionSummaryFromDb = async (userId: string, query: SummaryQueryDTO) => {
+  const now = new Date();
+  const month = Number(query.month) || (now.getMonth() + 1);
+  const year = Number(query.year) || now.getFullYear();
+
+  // Format tanggal awal dan akhir bulan (YYYY-MM-DD)
+  const startDate = `${year}-${String(month).padStart(2, '0')}-01`;
+  const lastDay = new Date(year, month, 0).getDate();
+  const endDate = `${year}-${String(month).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`;
+
+  const transactions = await prisma.transaction.findMany({
+    where: {
+      userId,
+      date: {
+        gte: startDate,
+        lte: endDate,
+      },
+    },
+  });
+
+  let totalIncome = 0;
+  let totalExpense = 0;
+  const categoryTotals: Record<string, number> = {};
+
+  transactions.forEach((tx) => {
+    if (tx.type === 'INCOME') {
+      totalIncome += tx.amount;
+    } else if (tx.type === 'EXPENSE') {
+      totalExpense += tx.amount;
+      categoryTotals[tx.category] = (categoryTotals[tx.category] || 0) + tx.amount;
+    }
+  });
+
+  const categoryBreakdown = Object.keys(categoryTotals).map((cat) => {
+    const totalAmount = categoryTotals[cat] || 0;
+    const percentage = totalExpense > 0 
+      ? Number(((totalAmount / totalExpense) * 100).toFixed(2))
+      : 0;
+    return {
+      category: cat,
+      totalAmount,
+      percentage,
+    };
+  });
+
+  return {
+    period: { month, year },
+    overview: {
+      totalIncome,
+      totalExpense,
+      netBalance: totalIncome - totalExpense,
+    },
+    categoryBreakdown,
+  };
+};
+
 

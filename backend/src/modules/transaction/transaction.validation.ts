@@ -7,6 +7,13 @@ export interface CreateTransactionDTO {
   date?: string;
 }
 
+export interface SummaryQueryDTO {
+  month?: number;
+  year?: number;
+}
+
+
+
 export const validateTransactionInput = (data: any) => {
   if (!data.title || typeof data.title !== 'string') {
     return "Judul transaksi wajib diisi dan harus berupa teks.";
